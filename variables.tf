@@ -43,11 +43,27 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.network_security_perimeter_access_rules : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.network_security_perimeter_profile_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_security_perimeter_access_rules : (
         contains(["Inbound", "Outbound"], v.direction)
       )
     ])
-    error_message = "must be one of: Inbound, Outbound"
+    error_message = "must be one of: \"Inbound\", \"Outbound\""
   }
-  # Note: 5 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  validation {
+    condition = alltrue([
+      for k, v in var.network_security_perimeter_access_rules : (
+        v.subscription_ids == null || (alltrue([for x in v.subscription_ids : can(regex("^(/[^/]+/[^/]+)+$", x))]))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  # Note: 1 additional provider-side validator is enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
